@@ -35,7 +35,7 @@ app.add_middleware(
 )
 
 # Import and register routers
-from app.api import query, upload, chat, suggestions, export, health
+from app.api import query, upload, chat, suggestions, export, health, feedback, analytics, datasets
 
 app.include_router(query.router)
 app.include_router(upload.router)
@@ -43,6 +43,9 @@ app.include_router(chat.router)
 app.include_router(suggestions.router)
 app.include_router(export.router)
 app.include_router(health.router)
+app.include_router(feedback.router)
+app.include_router(analytics.router)
+app.include_router(datasets.router)
 
 
 @app.on_event("startup")

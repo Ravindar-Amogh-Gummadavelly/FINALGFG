@@ -16,7 +16,7 @@ class Settings:
 
     # Server
     HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
+    PORT: int = int(os.getenv("PORT", "8001"))
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
 
     # LLM Settings

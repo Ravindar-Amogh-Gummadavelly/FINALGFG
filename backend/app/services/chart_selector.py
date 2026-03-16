@@ -85,9 +85,11 @@ def select_chart(df: pd.DataFrame) -> dict:
             "value": value,
         })
 
-    # Rule 2: Date + Single Metric → Line Chart
+    # Rule 2: Date + Single Metric → Line or Area Chart
     if len(dates) >= 1 and len(measures) == 1 and len(dimensions) == 0:
-        return _make_config("line_chart", data, {
+        # Use Area Chart for larger time-series data (>20 rows) for a more premium look
+        chart_type = "area_chart" if num_rows > 20 else "line_chart"
+        return _make_config(chart_type, data, {
             "xKey": dates[0],
             "yKeys": measures,
             "layout": "horizontal",

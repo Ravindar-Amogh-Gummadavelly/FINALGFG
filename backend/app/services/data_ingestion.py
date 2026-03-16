@@ -133,10 +133,11 @@ def ingest_csv(
         if df.empty:
             return {"status": "error", "message": "CSV file is empty"}
 
-        # Clean column names
+        # Clean column names - Enforce strict snake_case
         df.columns = [
-            re.sub(r"[^\w]", "_", col.strip()).strip("_")
-            for col in df.columns
+            re.sub(r"[^\w]+", "_", col.strip().lower()).strip("_")
+            if col and str(col).strip() else f"column_{i}"
+            for i, col in enumerate(df.columns)
         ]
 
         # Remove fully empty rows/columns
@@ -159,10 +160,12 @@ def ingest_csv(
             elif dtype == "DATETIME":
                 df[col] = pd.to_datetime(df[col], errors="coerce").astype(str)
 
-        # Generate table name
+        # Generate table name with timestamp for uniqueness (Feature 21)
         if not table_name:
+            import time
+            ts = int(time.time())
             base = re.sub(r"[^\w]", "_", filename.rsplit(".", 1)[0].lower())
-            table_name = f"uploaded_{base}"
+            table_name = f"uploaded_{base}_{ts}"
 
         # Create table
         database_service.create_table_from_df(df, table_name)

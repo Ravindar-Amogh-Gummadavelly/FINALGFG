@@ -1,0 +1,6 @@
+2026-03-15 22:00:47.723556: test_conv_002 | NEG | Bad insight about ROI
+2026-03-15 22:00:47.727194: test_conv_001 | POS | Great insight about revenue
+2026-03-15 22:01:25.425571: test_conv_002 | NEG | Bad insight about ROI
+2026-03-15 22:01:25.428662: test_conv_001 | POS | Great insight about revenue
+2026-03-15 22:12:07.137511: test_conv_002 | NEG | Bad insight about ROI
+2026-03-15 22:12:07.143815: test_conv_001 | POS | Great insight about revenue

@@ -38,6 +38,32 @@ def close_connection():
         logger.info("Database connection closed")
 
 
+def log_query(query: str, table_name: str) -> None:
+    """Log a user query to history for suggestions."""
+    try:
+        conn = get_connection()
+        conn.execute(
+            "INSERT INTO query_history (query, table_name) VALUES (?, ?)",
+            (query, table_name)
+        )
+        conn.commit()
+    except Exception as e:
+        logger.error(f"Failed to log query: {e}")
+
+
+def get_recent_queries(limit: int = 5) -> list[str]:
+    """Get recent unique queries from history."""
+    try:
+        conn = get_connection()
+        cursor = conn.execute(
+            "SELECT DISTINCT query FROM query_history ORDER BY timestamp DESC LIMIT ?",
+            (limit,)
+        )
+        return [row[0] for row in cursor.fetchall()]
+    except Exception:
+        return []
+
+
 def execute_query(sql: str, params: tuple = ()) -> dict:
     """
     Execute a SELECT query with safety guardrails.
@@ -128,7 +154,19 @@ def get_schema_context() -> str:
                     if values:
                         lines.append(f"  {col['name']} values: {', '.join(values)}")
                 except Exception:
-                    pass
+                    cursor = conn.cursor()
+    
+    # Create query_history table if it doesn't exist
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS query_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            query TEXT NOT NULL,
+            table_name TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.commit()
+    logger.info("Database initialized with query_history table")
 
     return "\n".join(lines)
 

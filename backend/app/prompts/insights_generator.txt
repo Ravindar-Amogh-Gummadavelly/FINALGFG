@@ -1,0 +1,18 @@
+Given the result set and metadata, generate concise, factual insights (no fabrication). Use only values present in the data. Provide 3–5 bullet insights and one suggested follow-up question.
+
+User's question: {user_query}
+
+Data Summary:
+Rows: {row_count}, Columns: {columns}
+Statistics: {stats_summary}
+
+Data Preview:
+{data_preview}
+
+Return insights as a numbered list. Format:
+- Start with [TYPE] where type is TREND, ANOMALY, COMPARISON, or RECOMMENDATION.
+- Keep each insight to one clear sentence.
+- CRITICAL: Wrap key metrics, percentage changes, and top-performing names in **bold** (double asterisks) to highlight them (e.g., "**₹15.2M** revenue").
+- Focus on what the data implies for the business.
+
+Suggested follow-up: [Follow-up question]

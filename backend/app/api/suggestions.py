@@ -21,17 +21,21 @@ async def get_suggestions():
             "has_data": False,
         }
 
-    # Default suggestions for marketing campaign data
-    suggestions = [
+    # Get recent queries for personalized suggestions (Feature 22)
+    recent = database_service.get_recent_queries(5)
+    
+    # Default suggestions for discovery
+    default_suggestions = [
         "Show total revenue by campaign type",
         "Compare ROI across different channels",
         "Show monthly revenue trends",
         "Which target audience generates the most conversions?",
         "Analyze engagement score by customer segment",
         "Show the top 10 campaigns by revenue",
-        "Compare acquisition cost vs revenue by channel",
-        "What is the average CTR by campaign type?",
     ]
+    
+    # Combine (Unique recent queries + defaults)
+    suggestions = list(dict.fromkeys(recent + default_suggestions))[:8]
 
     return {
         "suggestions": suggestions,

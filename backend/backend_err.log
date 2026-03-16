@@ -1,0 +1,29 @@
+C:\Users\amogh\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\pydantic\_internal\_fields.py:184: UserWarning: Field name "schema" shadows an attribute in parent "BaseModel"; 
+  warnings.warn(
+C:\Users\amogh\Downloads\14-03-2026\backend\main.py:48: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+C:\Users\amogh\Downloads\14-03-2026\backend\main.py:65: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+INFO:     Started server process [35600]
+INFO:     Waiting for application startup.
+2026-03-14 20:34:37,412 - main - INFO - InsightFlow AI backend starting up...
+2026-03-14 20:34:37,412 - main - INFO - Database path: ./data/insightflow.db
+2026-03-14 20:34:37,412 - main - INFO - Gemini configured: True
+2026-03-14 20:34:37,412 - app.services.database_service - INFO - Database connected: ./data/insightflow.db
+2026-03-14 20:34:37,418 - main - INFO - Existing tables: ['marketing_campaigns', 'uploaded_customers_100', 'uploaded_nykaa_digital_marketing', 'uploaded_test']
+INFO:     Application startup complete.
+ERROR:    [Errno 10048] error while attempting to bind on address ('0.0.0.0', 8001): [winerror 10048] only one usage of each socket address (protocol/network address/port) is normally permitted
+INFO:     Waiting for application shutdown.
+2026-03-14 20:34:37,419 - app.services.database_service - INFO - Database connection closed
+2026-03-14 20:34:37,419 - main - INFO - InsightFlow AI backend shut down.
+INFO:     Application shutdown complete.

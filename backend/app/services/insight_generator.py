@@ -1,4 +1,5 @@
 """AI insight generation — statistical analysis + Gemini narrative."""
+import os
 import logging
 from typing import Any
 import pandas as pd
@@ -7,6 +8,16 @@ import numpy as np
 from app.services import llm_service
 
 logger = logging.getLogger(__name__)
+
+# PROMPT MANAGEMENT
+PROMPT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "prompts")
+
+def load_prompt(filename: str) -> str:
+    path = os.path.join(PROMPT_DIR, filename)
+    with open(path, "r") as f:
+        return f.read()
+
+INSIGHTS_PROMPT = load_prompt("insights_generator.txt")
 
 
 async def generate_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
@@ -101,22 +112,13 @@ async def _ai_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
 
     data_preview = df.head(10).to_string(index=False)
 
-    prompt = f"""Analyze the following business data and provide 2-3 key insights.
-Be specific with numbers. Be concise. Each insight should be one sentence.
-
-User's question: {user_query}
-
-Data Summary:
-Rows: {len(df)}, Columns: {', '.join(df.columns.tolist())}
-Statistics: {'; '.join(stats_summary)}
-
-Data Preview:
-{data_preview}
-
-Return insights as a numbered list like:
-1. [TREND] insight text
-2. [COMPARISON] insight text
-3. [RECOMMENDATION] insight text"""
+    prompt = INSIGHTS_PROMPT.format(
+        user_query=user_query,
+        row_count=len(df),
+        columns=', '.join(df.columns.tolist()),
+        stats_summary='; '.join(stats_summary),
+        data_preview=data_preview
+    )
 
     response = await llm_service.generate_insights(prompt)
     if not response:

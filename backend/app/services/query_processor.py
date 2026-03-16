@@ -59,6 +59,9 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
         ).model_dump()
 
     sql = sql_result["sql"]
+    
+    # Log query for suggestions (Feature 22)
+    database_service.log_query(user_query, table_name)
 
     # Stage 5: Execute SQL
     exec_result = database_service.execute_query(sql)
