@@ -12,7 +12,7 @@ export default function SuggestionsCarousel({ suggestions, onSelect }: Props) {
   if (!suggestions || suggestions.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-2 mt-4">
+    <div className="flex flex-wrap gap-2 mt-4 suggestions-carousel">
       {suggestions.map((s, i) => (
         <motion.button
           key={i}

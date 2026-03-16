@@ -20,7 +20,7 @@ def load_prompt(filename: str) -> str:
 INSIGHTS_PROMPT = load_prompt("insights_generator.txt")
 
 
-async def generate_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
+async def generate_insights(df: pd.DataFrame, user_query: str, use_chat_key: bool = False) -> list[dict]:
     """
     Generate insights from query results.
     Combines statistical analysis with AI-generated narrative.
@@ -35,7 +35,7 @@ async def generate_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
     insights.extend(_statistical_insights(df))
 
     # Step 2: AI-generated narrative insights
-    ai_insights = await _ai_insights(df, user_query)
+    ai_insights = await _ai_insights(df, user_query, use_chat_key=use_chat_key)
     insights.extend(ai_insights)
 
     return insights[:6]  # Cap at 6 insights
@@ -93,7 +93,7 @@ def _statistical_insights(df: pd.DataFrame) -> list[dict]:
     return insights
 
 
-async def _ai_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
+async def _ai_insights(df: pd.DataFrame, user_query: str, use_chat_key: bool = False) -> list[dict]:
     """Generate AI-powered narrative insights via Gemini."""
     if not llm_service.is_configured():
         return [{
@@ -120,7 +120,7 @@ async def _ai_insights(df: pd.DataFrame, user_query: str) -> list[dict]:
         data_preview=data_preview
     )
 
-    response = await llm_service.generate_insights(prompt)
+    response = await llm_service.generate_insights(prompt, use_chat_key=use_chat_key)
     if not response:
         return []
 

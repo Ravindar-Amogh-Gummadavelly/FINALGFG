@@ -6,6 +6,7 @@ import pandas as pd
 import numpy as np
 
 from app.services import sql_generator, database_service, chart_selector, insight_generator
+from typing import Optional, Any
 from app.models.response_models import (
     QueryResponse, QueryMetadata, DataResults, SQLGenerated,
     ChartConfig, InsightItem, ErrorResponse,
@@ -13,23 +14,25 @@ from app.models.response_models import (
 
 logger = logging.getLogger(__name__)
 
-
 def _sanitize_value(v):
-    """Replace NaN/Inf with None for JSON serialization."""
+    """Replace NaN/Inf with None and convert NumPy types for JSON serialization."""
+    if isinstance(v, (np.integer, np.floating)):
+        return v.item()
     if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
         return None
     return v
 
 
-def _sanitize_data(rows: list[dict]) -> list[dict]:
-    """Clean all NaN/Inf values from data rows."""
-    return [
-        {k: _sanitize_value(v) for k, v in row.items()}
-        for row in rows
-    ]
+def _sanitize_recursive(data: Any) -> Any:
+    """Recursively clean NaN/Inf and NumPy types from any object."""
+    if isinstance(data, dict):
+        return {k: _sanitize_recursive(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [_sanitize_recursive(v) for v in data]
+    return _sanitize_value(data)
 
 
-async def process_query(user_query: str, table_name: str = None, filters: dict = None) -> dict:
+async def process_query(user_query: str, table_name: str = None, filters: dict = None, use_chat_key: bool = False) -> QueryResponse:
     """
     Full 10-stage pipeline:
     1. Validate input
@@ -50,7 +53,7 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
         ).model_dump()
 
     # Stage 4: Generate SQL
-    sql_result = await sql_generator.generate_sql(user_query, table_name)
+    sql_result = await sql_generator.generate_sql(user_query, table_name, use_chat_key=use_chat_key)
     if sql_result["status"] == "error":
         return ErrorResponse(
             message=sql_result["error"],
@@ -89,7 +92,7 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
     chart_config = chart_selector.select_chart(df)
 
     # Stage 7: Generate insights
-    insights_raw = await insight_generator.generate_insights(df, user_query)
+    insights_raw = await insight_generator.generate_insights(df, user_query, use_chat_key=use_chat_key)
 
     # Compute summary stats for numeric columns
     summary_stats = {}
@@ -105,10 +108,6 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
 
     elapsed_ms = int((time.time() - start) * 1000)
 
-    # Sanitize data
-    clean_data = _sanitize_data(data)
-    clean_chart_data = _sanitize_data(chart_config.get("data", []))
-
     # Generate follow-up suggestions
     suggestions = _generate_suggestions(user_query, columns)
 
@@ -123,11 +122,11 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
             execution_time_ms=elapsed_ms,
         ),
         data_results=DataResults(
-            rows=clean_data,
+            rows=_sanitize_recursive(data),
             columns=columns,
             row_count=len(data),
             column_types={col: str(df[col].dtype) for col in df.columns},
-            summary_stats=summary_stats,
+            summary_stats=_sanitize_recursive(summary_stats),
         ),
         sql_generated=SQLGenerated(
             query_text=sql,
@@ -135,17 +134,17 @@ async def process_query(user_query: str, table_name: str = None, filters: dict =
         ),
         chart_config=ChartConfig(
             type=chart_config["type"],
-            data=clean_chart_data,
-            config=chart_config.get("config", {}),
+            data=_sanitize_recursive(chart_config.get("data", [])),
+            config=_sanitize_recursive(chart_config.get("config", {})),
             colors=chart_config.get("colors", ["#00509D", "#FDC500"]),
             responsive=True,
         ),
-        insights=[InsightItem(**i) for i in insights_raw],
+        insights=[InsightItem(**i) for i in _sanitize_recursive(insights_raw)],
         suggestions=suggestions,
         generation_time_ms=elapsed_ms,
     )
 
-    return response.model_dump()
+    return response
 
 
 def _generate_suggestions(query: str, columns: list[str]) -> list[str]:

@@ -90,7 +90,7 @@ def execute_query(sql: str, params: tuple = ()) -> dict:
             "execution_time_ms": elapsed_ms,
         }
     except sqlite3.OperationalError as e:
-        logger.error(f"SQL execution error: {e}")
+        logger.error(f"SQL execution error for query [{sql}]: {e}")
         return {
             "status": "error",
             "message": f"SQL execution failed: {str(e)}",

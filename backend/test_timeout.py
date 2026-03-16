@@ -5,8 +5,11 @@ from unittest.mock import patch, MagicMock
 import sys
 import os
 
-# Add backend to path
-sys.path.append(os.getcwd())
+# Add backend to path - more robust discovery
+current_dir = os.path.dirname(os.path.abspath(__file__))
+backend_root = current_dir if os.path.basename(current_dir) == 'backend' else current_dir
+if backend_root not in sys.path:
+    sys.path.insert(0, backend_root)
 
 from app.services import llm_service, sql_generator
 

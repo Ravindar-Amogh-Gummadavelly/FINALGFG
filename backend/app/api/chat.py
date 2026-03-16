@@ -29,7 +29,7 @@ async def handle_chat(request: ChatRequest):
         full_query = request.message + context_hint
 
         # Process query
-        result = await query_processor.process_query(full_query)
+        result = await query_processor.process_query(full_query, use_chat_key=True)
 
         # Store the generated SQL in context
         if result.get("status") == "success" and result.get("sql_generated"):

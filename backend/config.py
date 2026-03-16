@@ -10,6 +10,7 @@ class Settings:
 
     # API Keys
     GOOGLE_API_KEY: str = os.getenv("GOOGLE_API_KEY", "")
+    GOOGLE_API_KEY_CHAT: str = os.getenv("GOOGLE_API_KEY_CHAT", "") or os.getenv("GOOGLE_API_KEY", "")
 
     # Database
     DATABASE_PATH: str = os.getenv("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "data", "insightflow.db"))
@@ -20,8 +21,8 @@ class Settings:
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
 
     # LLM Settings
-    SQL_MODEL: str = os.getenv("SQL_MODEL", "gemini-2.0-flash")
-    INSIGHT_MODEL: str = os.getenv("INSIGHT_MODEL", "gemini-2.0-flash")
+    SQL_MODEL: str = os.getenv("SQL_MODEL", "gemini-flash-lite-latest")
+    INSIGHT_MODEL: str = os.getenv("INSIGHT_MODEL", "gemini-flash-lite-latest")
     SQL_TEMPERATURE: float = 0.0
     INSIGHT_TEMPERATURE: float = 0.7
     SQL_MAX_TOKENS: int = 500

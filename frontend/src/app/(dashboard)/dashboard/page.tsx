@@ -35,13 +35,10 @@ export default function DashboardPage() {
       .catch(() => {});
   }, [searchParams]);
 
-  const handleShare = () => {
+  const handleExportPDF = () => {
     if (!currentDashboard) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("query", currentDashboard.query_metadata.original_query);
-    url.searchParams.set("table", currentDashboard.chart_config.data.length > 0 ? "current" : "none");
-    navigator.clipboard.writeText(url.toString());
-    alert("Dashboard link copied to clipboard! Share it with your team.");
+    // Trigger the print dialog which is styled via @media print in globals.css
+    window.print();
   };
 
   const handleSubmit = async (q?: string) => {
@@ -98,13 +95,13 @@ export default function DashboardPage() {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={handleShare}
+            onClick={handleExportPDF}
             disabled={!currentDashboard}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ backgroundColor: currentDashboard ? "#00509D" : "#E2E8F0", color: currentDashboard ? "#fff" : "#94A3B8" }}
-            title="Share Dashboard (Feature 19)"
+            title="Export Dashboard as PDF (Feature 19)"
           >
-            <Share2 size={14} /> Share
+            <Share2 size={14} /> Export PDF
           </button>
           <button
             onClick={() => setShowGuide(true)}

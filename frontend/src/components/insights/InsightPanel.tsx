@@ -51,7 +51,7 @@ export default function InsightPanel({ insights }: Props) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2 }}
-      className="rounded-xl p-5"
+      className="rounded-xl p-5 insight-panel-container"
       style={{ backgroundColor: "#fff", boxShadow: "0 2px 8px rgba(0,41,107,0.1)" }}
     >
       <h3 className="text-base font-semibold mb-4" style={{ color: "#00296B" }}>

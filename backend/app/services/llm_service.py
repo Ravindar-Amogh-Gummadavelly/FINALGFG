@@ -8,37 +8,62 @@ from config import settings
 
 logger = logging.getLogger(__name__)
 
-_model_cache: dict = {}
-_configured_key: str = ""
+# Separate model caches for Analyze and Chat keys
+_analyze_model_cache: dict = {}
+_chat_model_cache: dict = {}
+_configured_analyze_key: str = ""
+_configured_chat_key: str = ""
 
 
-def _get_model(model_name: str) -> Optional[genai.GenerativeModel]:
-    """Get or create a Gemini model instance. Auto-reconfigures on key/model change."""
-    global _configured_key
+def _get_model(model_name: str, use_chat_key: bool = False) -> Optional[genai.GenerativeModel]:
+    """Get or create a Gemini model instance.
+    
+    Args:
+        model_name: The Gemini model to use
+        use_chat_key: If True, uses GOOGLE_API_KEY_CHAT; otherwise uses GOOGLE_API_KEY
+    """
+    global _configured_analyze_key, _configured_chat_key
 
-    if not settings.GOOGLE_API_KEY:
-        logger.warning("GOOGLE_API_KEY not configured — LLM features disabled")
+    api_key = settings.GOOGLE_API_KEY_CHAT if use_chat_key else settings.GOOGLE_API_KEY
+
+    if not api_key:
+        logger.warning(f"{'Chat' if use_chat_key else 'Analyze'} API key not configured — LLM features disabled")
         return None
 
+    cache = _chat_model_cache if use_chat_key else _analyze_model_cache
+    configured_key_ref = _configured_chat_key if use_chat_key else _configured_analyze_key
+
     # Reconfigure if API key changed
-    if _configured_key != settings.GOOGLE_API_KEY:
-        _model_cache.clear()
-        _configured_key = settings.GOOGLE_API_KEY
-        genai.configure(api_key=settings.GOOGLE_API_KEY)
-        logger.info("Gemini API reconfigured with updated key")
+    if configured_key_ref != api_key:
+        cache.clear()
+        if use_chat_key:
+            _configured_chat_key = api_key
+        else:
+            _configured_analyze_key = api_key
+        # Configure with the current key (note: genai.configure is global,
+        # so we re-configure before each call if keys differ)
+        genai.configure(api_key=api_key)
+        logger.info(f"Gemini API configured for {'Chat' if use_chat_key else 'Analyze'}")
 
-    if model_name not in _model_cache:
-        _model_cache[model_name] = genai.GenerativeModel(model_name)
-        logger.info(f"Gemini model '{model_name}' initialized")
+    # Always re-configure to make sure the right key is active
+    genai.configure(api_key=api_key)
 
-    return _model_cache[model_name]
+    if model_name not in cache:
+        cache[model_name] = genai.GenerativeModel(model_name)
+        logger.info(f"Gemini model '{model_name}' initialized for {'Chat' if use_chat_key else 'Analyze'}")
+
+    return cache[model_name]
 
 
-async def generate_sql(system_prompt: str, user_query: str) -> str:
+async def generate_sql(system_prompt: str, user_query: str, use_chat_key: bool = False) -> str:
     """Generate SQL with fast exponential backoff retries."""
-    model = _get_model(settings.SQL_MODEL)
+    model = _get_model(settings.SQL_MODEL, use_chat_key=use_chat_key)
     if model is None:
         return ""
+
+    # Re-configure to ensure the correct key is active
+    api_key = settings.GOOGLE_API_KEY_CHAT if use_chat_key else settings.GOOGLE_API_KEY
+    genai.configure(api_key=api_key)
 
     full_prompt = f"{system_prompt}\n\n=== USER QUERY ===\n{user_query}"
 
@@ -82,11 +107,15 @@ async def generate_sql(system_prompt: str, user_query: str) -> str:
     return "ERROR: Max attempts reached"
 
 
-async def generate_insights(prompt: str) -> str:
+async def generate_insights(prompt: str, use_chat_key: bool = False) -> str:
     """Generate insights with fast exponential backoff retries."""
-    model = _get_model(settings.INSIGHT_MODEL)
+    model = _get_model(settings.INSIGHT_MODEL, use_chat_key=use_chat_key)
     if model is None:
         return ""
+
+    # Re-configure to ensure the correct key is active
+    api_key = settings.GOOGLE_API_KEY_CHAT if use_chat_key else settings.GOOGLE_API_KEY
+    genai.configure(api_key=api_key)
 
     max_attempts = 5
     base_delay = 2.0  # seconds
@@ -129,5 +158,5 @@ async def generate_insights(prompt: str) -> str:
 
 
 def is_configured() -> bool:
-    """Check if Gemini API key is set."""
-    return bool(settings.GOOGLE_API_KEY)
+    """Check if at least one Gemini API key is set."""
+    return bool(settings.GOOGLE_API_KEY or settings.GOOGLE_API_KEY_CHAT)

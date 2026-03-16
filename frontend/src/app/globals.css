@@ -75,3 +75,53 @@ input::placeholder {
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+/* Print Styles for PDF Export (Feature 19) */
+@media print {
+  /* Hide non-essential UI */
+  header,
+  form,
+  button,
+  .suggestions-carousel,
+  [title="Site Highlights (Feature 23)"],
+  [title="Share Dashboard (Feature 19)"],
+  [style*="background-color: #EFF6FF"] {
+    display: none !important;
+  }
+
+  /* Force background colors and visibility */
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background-color: white !important;
+  }
+
+  .min-h-screen {
+    background-color: white !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Dashboard Cards layout */
+  .rounded-xl, .rounded-2xl {
+    box-shadow: none !important;
+    border: 1px solid #E2E8F0 !important;
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Ensure charts take full width */
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 400px !important;
+  }
+
+  /* Optimize insights for paper */
+  .insight-panel-container {
+    break-before: auto;
+  }
+}

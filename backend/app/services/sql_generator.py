@@ -77,7 +77,25 @@ def validate_sql(sql: str, available_tables: list[str]) -> dict:
     if DANGEROUS_PATTERNS.search(sql):
         return {"valid": False, "error": "Query contains forbidden operations (DROP/DELETE/INSERT/etc.)", "cleaned_sql": ""}
 
-    # Parse and validate syntax
+    # 1. Structural Check: Parentheses matching
+    if sql.count("(") != sql.count(")"):
+        return {"valid": False, "error": "Incomplete query: unmatched parentheses (often caused by AI output truncation)", "cleaned_sql": ""}
+
+    # 2. Structural Check: Detect abrupt endings (truncation)
+    # If a query ends with a keyword, it's likely truncated
+    abrupt_end_keywords = [
+        r"\bFROM\b", r"\bWHERE\b", r"\bAND\b", r"\bOR\b", r"\bBY\b", r"\bORDER\b", 
+        r"\bGROUP\b", r"\bJOIN\b", r"\bON\b", r"\bLIMIT\b", r"\bOFFSET\b"
+    ]
+    trimmed_sql = sql.strip().strip(";").strip()
+    last_word_match = re.search(r"(\b\w+\b)$", trimmed_sql, re.IGNORECASE)
+    if last_word_match:
+        last_word = last_word_match.group(1).upper()
+        for kw_pattern in abrupt_end_keywords:
+            if re.match(kw_pattern, last_word, re.IGNORECASE):
+                return {"valid": False, "error": f"Incomplete query: ends abruptly with '{last_word}'", "cleaned_sql": ""}
+
+    # Parse and validate syntax with sqlparse
     try:
         parsed = sqlparse.parse(sql)
         if not parsed:
@@ -86,18 +104,18 @@ def validate_sql(sql: str, available_tables: list[str]) -> dict:
         stmt = parsed[0]
         if stmt.get_type() != "SELECT":
             return {"valid": False, "error": "Only SELECT queries are allowed", "cleaned_sql": ""}
+            
+        clean_sql = str(stmt).strip()
+        while clean_sql.endswith(";"):
+            clean_sql = clean_sql[:-1].strip()
+        clean_sql += ";"
     except Exception as e:
         return {"valid": False, "error": f"SQL parse error: {str(e)}", "cleaned_sql": ""}
 
-    # Ensure proper termination
-    sql = sql.strip()
-    if not sql.endswith(";"):
-        sql += ";"
-
-    return {"valid": True, "error": None, "cleaned_sql": sql}
+    return {"valid": True, "error": None, "cleaned_sql": clean_sql}
 
 
-async def generate_sql(user_query: str, table_name: str = None) -> dict:
+async def generate_sql(user_query: str, table_name: str = None, use_chat_key: bool = False) -> dict:
     """
     Full NL-to-SQL pipeline: prompt → LLM → extract → validate.
     Returns: {status, sql, error, confidence}
@@ -130,7 +148,7 @@ async def generate_sql(user_query: str, table_name: str = None) -> dict:
     )
 
     # Call LLM
-    raw_response = await llm_service.generate_sql(prompt, user_query)
+    raw_response = await llm_service.generate_sql(prompt, user_query, use_chat_key=use_chat_key)
     if not raw_response:
         return {
             "status": "error",
@@ -162,8 +180,10 @@ async def generate_sql(user_query: str, table_name: str = None) -> dict:
             "confidence": 0.0,
         }
 
+    logger.info(f"Raw LLM response: {raw_response}")
     # Extract SQL
     sql = extract_sql_from_response(raw_response)
+    logger.info(f"Extracted SQL: {sql}")
     if not sql:
         error_msg = raw_response.strip()
         # If it looks like a natural language explanation from the LLM, return it without the technical prefix
